@@ -52,6 +52,8 @@ npm run dev:api
 npm run dev:client
 ```
 
+La base de démo contient un compte client : `demo@kickstore.fr`, mot de passe `kickstore`. On peut aussi en créer un sur `/inscription`.
+
 ## Travailler sans le back (mock Prism)
 
 Le front peut tourner sur un mock généré depuis le contrat, sans lancer le back. Dans deux terminaux :
@@ -77,6 +79,24 @@ Les paires viennent de Sketchfab, en licence Creative Commons Attribution (l'aut
 
 Le viewer oriente chaque modèle tout seul (axe long sur X, col à l'arrière, posé au sol) parce que les fichiers Sketchfab arrivent dans tous les sens, parfois avec les deux chaussures de la paire.
 
+## Sécurité
+
+**Comptes.** Le mot de passe est hashé avec scrypt (sel aléatoire, module `crypto` de Node) et n'est jamais renvoyé par l'api. Une connexion ratée renvoie le même message et prend le même temps, que l'email existe ou pas, pour ne pas révéler qui a un compte. Après 5 essais ratés en 15 minutes depuis la même IP, l'api répond 429.
+
+**Session.** À la connexion, le serveur tire un jeton aléatoire et le pose dans un cookie `httpOnly` (le JavaScript de la page ne peut pas le lire, donc une faille XSS ne peut pas le voler), `SameSite=Lax`, `Secure` en production, valable 7 jours. En base on ne garde que son hash SHA-256 : une fuite de la table ne donne pas de sessions utilisables. La déconnexion supprime la session côté serveur. La page « Mon compte » affiche les infos du client et ses commandes, qui sont rattachées au compte par le serveur à partir de la session, jamais à partir de ce qu'envoie le front.
+
+**SOP et CORS.** Par défaut le navigateur empêche une page de lire une réponse venant d'une autre origine (Same-Origin Policy). En local le front (5173) et l'api (3000) sont deux origines, donc l'api autorise en CORS uniquement l'URL du front (`FRONT_URL`), avec `credentials` pour que le cookie passe. Une page d'un autre site n'est pas autorisée et ne peut pas lire les réponses.
+
+**CSRF.** `SameSite=Lax` empêche déjà le navigateur d'envoyer le cookie sur un POST lancé depuis un autre site. En plus, toutes les requêtes POST demandent un jeton (double submit) : `GET /api/auth/csrf` pose un cookie `httpOnly` et renvoie la même valeur, le client la remet dans l'en-tête `X-CSRF-Token`, et l'api répond 403 si les deux ne correspondent pas. Un site pirate peut faire envoyer le cookie mais ne peut pas lire la valeur pour construire l'en-tête.
+
+**XSS.** Vue échappe tout ce qui est affiché avec `{{ }}`, `v-html` est interdit par ESLint et les entrées sont validées par zod côté api. Un test e2e s'inscrit avec un prénom qui contient `<img src=x onerror=...>` et vérifie qu'il s'affiche comme du texte, sans exécuter le script.
+
+**CSP.** La Content-Security-Policy est ajoutée dans `index.html` au moment du build (plugin dans `client/vite.config.ts`), comme ça elle suit le front partout (nginx, Vercel) et contient l'URL de l'api connue à ce moment-là. Seuls les scripts du site sont autorisés, plus `'wasm-unsafe-eval'` parce que le décodeur Draco des modèles 3D est du WebAssembly lancé dans un worker `blob:`. Les tests e2e tournent sur le build de prod et échouent si la console signale une violation de CSP.
+
+**En-têtes.** Côté api, helmet ajoute sa propre CSP, `X-Content-Type-Options`, HSTS et retire `X-Powered-By`. Côté client, nginx ajoute `X-Frame-Options: DENY` (pas d'affichage du site dans une iframe), `nosniff` et une `Referrer-Policy`.
+
+Reste à faire : `npm audit` signale des failles dans le CLI Prisma (dépendances de `@prisma/config`), qui ne sert qu'à préparer la base. La correction demande de passer à Prisma 7.
+
 ## Tests et qualité
 
 ```bash
@@ -91,7 +111,7 @@ npm run format
 
 Côté api, `tests/unit` teste les fonctions seules (fusion des lignes du panier, calcul de la remise, validation zod, mise en forme d'un produit) et `tests/integration` passe par les routes avec supertest sur une base SQLite à part : réponses 201 / 400 / 409, transaction annulée si une seule paire manque, trois commandes simultanées sur la dernière paire dont une seule passe, codes promo.
 
-Côté client, `tests/unit` couvre le panier (`useCart`), le client HTTP et les composants avec Vue Test Utils. `tests/integration` appelle le mock Prism généré depuis le contrat, donc si le front attend autre chose que ce que décrit `openapi.yaml`, ça casse. Les tests e2e (`tests/e2e`) démarrent la vraie api sur une base neuve et le front, puis font le parcours complet : choix de la pointure, panier, code promo, commande. Les vues et le rendu 3D sont exclus de la couverture unitaire puisque ce sont eux que les e2e vérifient.
+Côté client, `tests/unit` couvre le panier (`useCart`), la session (`useAuth`), le client HTTP (cookies, jeton CSRF) et les composants avec Vue Test Utils. `tests/integration` appelle le mock Prism généré depuis le contrat, donc si le front attend autre chose que ce que décrit `openapi.yaml`, ça casse. Les tests e2e (`tests/e2e`) démarrent la vraie api sur une base neuve et le build de prod du front, puis font les parcours complets : choix de la pointure, panier, code promo, commande, inscription, connexion, commandes du compte et déconnexion. Les vues et le rendu 3D sont exclus de la couverture unitaire puisque ce sont eux que les e2e vérifient.
 
 La CI (`.github/workflows/ci.yml`) lance pour l'api et pour le client le lint, Prettier, les types, les tests avec la couverture, puis le job E2E une fois les deux verts.
 
