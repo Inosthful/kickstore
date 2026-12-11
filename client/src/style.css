@@ -166,6 +166,34 @@ h3 {
   color: var(--danger);
 }
 
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field input {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-weight: 400;
+}
+
+.field input:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.field small {
+  color: var(--danger);
+  font-weight: 400;
+}
+
 .spinner {
   display: inline-block;
   width: 14px;

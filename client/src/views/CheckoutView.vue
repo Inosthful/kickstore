@@ -3,6 +3,7 @@ import { reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, ApiError, type StockConflict } from '@/api/client'
 import { saveLastOrder } from '@/composables/lastOrder'
+import { useAuth } from '@/composables/useAuth'
 import { useCart } from '@/composables/useCart'
 import { formatPrice, formatSize } from '@/utils/format'
 
@@ -10,6 +11,16 @@ const router = useRouter()
 const cart = useCart()
 
 const form = reactive({ firstName: '', lastName: '', email: '', street: '', postalCode: '', city: '' })
+
+// connecté : on reprend les infos du compte, la commande y sera rattachée par le serveur
+const { user } = useAuth()
+watch(
+  user,
+  (u) => {
+    if (u && !form.email) Object.assign(form, { firstName: u.firstName, lastName: u.lastName, email: u.email })
+  },
+  { immediate: true },
+)
 
 const fields = [
   { prop: 'firstName', path: 'customer.firstName', label: 'Prénom', autocomplete: 'given-name' },
@@ -91,7 +102,12 @@ async function submit() {
       </div>
       <div v-else-if="formError" class="alert" role="alert">{{ formError }}</div>
 
-      <label v-for="f in fields" :key="f.prop" :class="{ half: f.prop === 'postalCode' || f.prop === 'city' }">
+      <label
+        v-for="f in fields"
+        :key="f.prop"
+        class="field"
+        :class="{ half: f.prop === 'postalCode' || f.prop === 'city' }"
+      >
         <span>{{ f.label }}</span>
         <input
           v-model.trim="form[f.prop]"
@@ -173,34 +189,6 @@ h1 {
 
 .alert ul {
   margin: 8px 0 8px 20px;
-}
-
-label {
-  display: grid;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-input {
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font-weight: 400;
-}
-
-input:focus {
-  outline: 2px solid var(--ink);
-  outline-offset: -1px;
-}
-
-input[aria-invalid='true'] {
-  border-color: var(--danger);
-}
-
-small {
-  color: var(--danger);
-  font-weight: 400;
 }
 
 .hint {

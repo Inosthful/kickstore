@@ -1,17 +1,23 @@
 <script setup lang="ts">
+import { useAuth } from '@/composables/useAuth'
 import { useCart } from '@/composables/useCart'
 
 const { count, open } = useCart()
+const { user } = useAuth()
 </script>
 
 <template>
   <header class="header">
     <div class="container bar">
       <RouterLink to="/" class="logo">KICK<span>STORE</span></RouterLink>
-      <button class="cart" type="button" aria-label="Ouvrir le panier" @click="open()">
-        Panier
-        <span v-if="count > 0" class="badge">{{ count }}</span>
-      </button>
+      <nav class="actions">
+        <RouterLink v-if="user" :to="{ name: 'account' }" class="account">{{ user.firstName }}</RouterLink>
+        <RouterLink v-else :to="{ name: 'login' }" class="account">Connexion</RouterLink>
+        <button class="cart" type="button" aria-label="Ouvrir le panier" @click="open()">
+          Panier
+          <span v-if="count > 0" class="badge">{{ count }}</span>
+        </button>
+      </nav>
     </div>
   </header>
 </template>
@@ -43,6 +49,21 @@ const { count, open } = useCart()
 
 .logo span {
   color: var(--accent);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.account {
+  font-weight: 600;
+}
+
+.account:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .cart {

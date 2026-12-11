@@ -59,3 +59,31 @@ describe('client api contre le contrat', () => {
     expect(error.issues).toEqual([{ path: 'address.postalCode', message: 'Code postal invalide' }])
   })
 })
+
+describe('compte contre le contrat', () => {
+  it('connecte le client avec le jeton CSRF', async () => {
+    const user = await api.login({ email: 'ada@example.com', password: 'motdepasse' })
+
+    expect(user).toMatchObject({ email: 'ada@example.com', firstName: 'Ada' })
+  })
+
+  it('crée un compte', async () => {
+    const user = await api.register({
+      email: 'ada@example.com',
+      password: 'motdepasse',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+    })
+
+    expect(user.id).toEqual(expect.any(Number))
+  })
+
+  it('renvoie 401 sur /me et sur les commandes sans session', async () => {
+    await expect(api.me()).rejects.toMatchObject({ status: 401 })
+    await expect(api.listOrders()).rejects.toMatchObject({ status: 401 })
+  })
+
+  it('déconnecte le client', async () => {
+    await expect(api.logout()).resolves.toBeUndefined()
+  })
+})
