@@ -112,6 +112,17 @@ Le viewer oriente chaque modèle tout seul (axe long sur X, col à l'arrière, p
 
 **En-têtes.** Côté api, helmet ajoute sa propre CSP, `X-Content-Type-Options`, HSTS et retire `X-Powered-By`. Côté client, nginx ajoute `X-Frame-Options: DENY` (pas d'affichage du site dans une iframe), `nosniff` et une `Referrer-Policy`.
 
+**Où sont les tests.**
+
+| Sujet | Test |
+| --- | --- |
+| Mot de passe, session, limite de tentatives | `api/tests/integration/auth.test.ts` (blocs `inscription`, `connexion`, `session`) |
+| CSRF | `api/tests/integration/auth.test.ts` (bloc `protection CSRF`) et `client/tests/unit/client.test.ts` |
+| CORS et en-têtes | `api/tests/integration/auth.test.ts` (bloc `en-têtes de sécurité`) |
+| Commandes visibles seulement par leur client | `api/tests/integration/auth.test.ts` (bloc `commandes du compte`) |
+| XSS | `client/tests/e2e/compte.spec.ts` (test « prénom piégé ») et la règle `vue/no-v-html` de `eslint.config.mjs` |
+| CSP | `client/tests/e2e/helpers.ts` : tous les e2e échouent sur une violation de CSP |
+
 Reste à faire : `npm audit` signale des failles dans le CLI Prisma (dépendances de `@prisma/config`), qui ne sert qu'à préparer la base. La correction demande de passer à Prisma 7.
 
 ## Tests et qualité
