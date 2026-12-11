@@ -1,7 +1,7 @@
 import request from 'supertest'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createApp } from '../src/app'
-import { prisma } from '../src/db'
+import { createApp } from '../../src/app'
+import { prisma } from '../../src/db'
 
 const app = createApp()
 
@@ -64,6 +64,20 @@ beforeEach(async () => {
 })
 
 describe('GET /api/products', () => {
+  it("liste les produits dans l'ordre du catalogue", async () => {
+    const res = await request(app).get('/api/products')
+
+    expect(res.status).toBe(200)
+    expect(res.body.products.map((p: { id: number }) => p.id)).toEqual([dunk, samba])
+  })
+
+  it("renvoie 404 pour un id qui n'est pas un nombre", async () => {
+    const res = await request(app).get('/api/products/abc')
+
+    expect(res.status).toBe(404)
+    expect(res.body.code).toBe('NOT_FOUND')
+  })
+
   it('expose le produit avec son modèle 3D et son crédit', async () => {
     const res = await request(app).get(`/api/products/${dunk}`)
 
@@ -254,5 +268,27 @@ describe('code promo', () => {
     expect(res.body.issues).toEqual([{ path: 'promoCode', message: 'Code promo expiré' }])
     expect(await stockOf(dunk, 42)).toBe(3)
     expect(await prisma.order.count()).toBe(0)
+  })
+})
+
+describe('erreurs génériques', () => {
+  it('renvoie 400 sur un JSON mal formé', async () => {
+    const res = await request(app).post('/api/orders').set('Content-Type', 'application/json').send('{"items":')
+
+    expect(res.status).toBe(400)
+    expect(res.body).toMatchObject({ code: 'VALIDATION_ERROR', issues: [{ path: '', message: 'JSON invalide' }] })
+  })
+
+  it('renvoie 404 sur une route inconnue', async () => {
+    const res = await request(app).get('/api/nope')
+
+    expect(res.status).toBe(404)
+    expect(res.body.code).toBe('NOT_FOUND')
+  })
+
+  it('sert la doc Swagger et le contrat', async () => {
+    expect((await request(app).get('/')).headers.location).toBe('/docs')
+    expect((await request(app).get('/docs/')).status).toBe(200)
+    expect((await request(app).get('/openapi.yaml')).text).toContain('openapi:')
   })
 })
