@@ -2,7 +2,7 @@
 import vue from '@vitejs/plugin-vue'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 // en dev seulement : la page /lab envoie les vignettes rendues en WebGL,
 // on les écrit dans public/models pour les servir en statique
@@ -37,8 +37,34 @@ function thumbnailWriter(): Plugin {
   }
 }
 
-export default defineConfig({
-  plugins: [vue(), thumbnailWriter()],
+// CSP posée dans index.html au build : elle suit le front partout (nginx, Vercel, preview)
+// et autorise l'api dont l'URL est connue à ce moment-là
+function contentSecurityPolicy(apiUrl = ''): Plugin {
+  const policy = [
+    "default-src 'self'",
+    // le décodeur Draco est du WebAssembly, lancé par three.js dans un worker créé depuis un blob
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "worker-src 'self' blob:",
+    "style-src 'self' https://fonts.googleapis.com",
+    'font-src https://fonts.gstatic.com',
+    "img-src 'self' data: blob:",
+    `connect-src 'self' blob: data: ${apiUrl}`.trim(),
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ')
+
+  return {
+    name: 'kickstore-csp',
+    apply: 'build',
+    transformIndexHtml: () => [
+      { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy }, injectTo: 'head-prepend' },
+    ],
+  }
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [vue(), thumbnailWriter(), contentSecurityPolicy(loadEnv(mode, process.cwd()).VITE_API_URL)],
   server: {
     // le ":" dans le nom du dossier parent fait échouer la vérification fs.allow
     fs: { strict: false },
@@ -65,4 +91,4 @@ export default defineConfig({
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },
   },
-})
+}))

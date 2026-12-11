@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { addDunkToCart } from './helpers'
+import type { Page } from '@playwright/test'
+import { addDunkToCart, expect, test } from './helpers'
 
 // compte créé par le seed
 const demo = { email: 'demo@kickstore.fr', password: 'kickstore' }

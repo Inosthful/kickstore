@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { addDunkToCart } from './helpers'
+import { addDunkToCart, expect, test } from './helpers'
 
 test('commander une paire du catalogue à la confirmation', async ({ page }) => {
   const cart = await addDunkToCart(page)
