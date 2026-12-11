@@ -9,7 +9,12 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "mock": "prism mock ../openapi.yaml -p 4010",
-    "dev:mock": "vite --mode mock"
+    "dev:mock": "vite --mode mock",
+    "test": "vitest run tests/unit",
+    "test:int:run": "vitest run tests/integration --mode mock",
+    "test:int": "start-server-and-test mock tcp:4010 test:int:run",
+    "coverage": "vitest run tests/unit --coverage",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@kickstore/shared": "*",
@@ -18,12 +23,18 @@
     "vue-router": "^5.4.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@stoplight/prism-cli": "^5.14.2",
     "@types/node": "^26.6.4",
     "@types/three": "^0.186.0",
     "@vitejs/plugin-vue": "^6.0.9",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vue/test-utils": "^2.6.0",
+    "happy-dom": "^21.0.4",
+    "start-server-and-test": "^3.0.13",
     "typescript": "~5.9.3",
     "vite": "^8.3.4",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.3.12"
   }
 }

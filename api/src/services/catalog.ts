@@ -3,8 +3,7 @@ import type { Product } from '@prisma/client'
 import { prisma } from '../db'
 import { notFound } from '../errors'
 
-export const displayName = (p: Pick<Product, 'brand' | 'name' | 'colorway'>) =>
-  `${p.brand} ${p.name} ${p.colorway}`
+export const displayName = (p: Pick<Product, 'brand' | 'name' | 'colorway'>) => `${p.brand} ${p.name} ${p.colorway}`
 
 // la base stocke le modèle 3D à plat, le contrat l'expose en objet
 export function toProduct(p: Product): ProductResponse {
@@ -28,8 +27,7 @@ export function toProduct(p: Product): ProductResponse {
   }
 }
 
-export const listProducts = async () =>
-  (await prisma.product.findMany({ orderBy: { id: 'asc' } })).map(toProduct)
+export const listProducts = async () => (await prisma.product.findMany({ orderBy: { id: 'asc' } })).map(toProduct)
 
 export async function getProduct(id: number) {
   const product = await prisma.product.findUnique({ where: { id } })

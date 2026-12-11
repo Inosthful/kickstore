@@ -19,8 +19,8 @@ const go = (step: number) => {
       <p class="eyebrow light">Vitrine 3D</p>
       <h1>Les paires du moment, sous tous les angles.</h1>
       <p class="lead">
-        Chaque paire est un vrai modèle 3D : fais-la tourner, choisis ta pointure, le stock est vérifié en direct par
-        le serveur.
+        Chaque paire est un vrai modèle 3D : fais-la tourner, choisis ta pointure, le stock est vérifié en direct par le
+        serveur.
       </p>
       <div class="actions">
         <RouterLink v-if="current" :to="{ name: 'product', params: { id: current.id } }" class="btn light">
@@ -38,7 +38,9 @@ const go = (step: number) => {
       <button class="arrow" type="button" aria-label="Paire précédente" @click="go(-1)">←</button>
       <div class="meta">
         <p class="eyebrow light">{{ current.brand }} · {{ index + 1 }} / {{ products.length }}</p>
-        <p class="name">{{ current.name }} <span>{{ current.colorway }}</span></p>
+        <p class="name">
+          {{ current.name }} <span>{{ current.colorway }}</span>
+        </p>
         <p class="price">{{ formatPrice(current.price) }}</p>
       </div>
       <button class="arrow" type="button" aria-label="Paire suivante" @click="go(1)">→</button>

@@ -45,7 +45,6 @@ const { count, open } = useCart()
   color: var(--accent);
 }
 
-
 .cart {
   display: flex;
   align-items: center;

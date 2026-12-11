@@ -35,7 +35,13 @@ export function createStage(renderer: THREE.WebGLRenderer) {
 }
 
 export function createRenderer(canvas: HTMLCanvasElement, options: THREE.WebGLRendererParameters = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance', ...options })
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'high-performance',
+    ...options,
+  })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -53,4 +59,3 @@ export function createCamera(aspect: number) {
   camera.lookAt(TARGET)
   return camera
 }
-

@@ -110,7 +110,11 @@ function addToCart() {
         <SizePicker v-model="selected" :sizes="sizes" :loading="loadingStock" />
         <p v-if="soldOut" class="note danger">Cette paire est en rupture de stock sur toutes les pointures.</p>
         <p v-else-if="selected !== null" class="note" :class="{ danger: selectedStock <= 3 }">
-          {{ selectedStock <= 3 ? `Plus que ${selectedStock} en stock en ${formatSize(selected)}` : `En stock en ${formatSize(selected)}` }}
+          {{
+            selectedStock <= 3
+              ? `Plus que ${selectedStock} en stock en ${formatSize(selected)}`
+              : `En stock en ${formatSize(selected)}`
+          }}
         </p>
       </template>
 
@@ -124,8 +128,14 @@ function addToCart() {
       </button>
 
       <dl v-if="product" class="facts">
-        <div><dt>Code style</dt><dd>{{ product.sku }}</dd></div>
-        <div><dt>Sortie</dt><dd>{{ formatDate(product.releaseDate) }}</dd></div>
+        <div>
+          <dt>Code style</dt>
+          <dd>{{ product.sku }}</dd>
+        </div>
+        <div>
+          <dt>Sortie</dt>
+          <dd>{{ formatDate(product.releaseDate) }}</dd>
+        </div>
         <div>
           <dt>Modèle 3D</dt>
           <dd>

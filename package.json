@@ -12,14 +12,24 @@
     "mock": "npm run mock -w client",
     "types": "openapi-typescript openapi.yaml -o shared/types/api.d.ts",
     "lint:contract": "redocly lint openapi.yaml",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "typecheck": "npm run typecheck -w api && npm run typecheck -w client",
-    "test": "npm test -w api",
+    "test": "npm test -w api && npm test -w client",
     "build": "npm run build -w client",
     "model:add": "node client/tools/add-model.mjs"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@gltf-transform/cli": "^4.5.1",
     "@redocly/cli": "^2.72.1",
-    "openapi-typescript": "^7.13.0"
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
+    "openapi-typescript": "^7.13.0",
+    "prettier": "^3.10.2",
+    "typescript-eslint": "^8.75.0"
   }
 }

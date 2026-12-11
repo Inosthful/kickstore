@@ -10,7 +10,8 @@ const order = readLastOrder()!
     <div class="check">✓</div>
     <h1>Commande confirmée</h1>
     <p class="muted">
-      Merci {{ order.customer.firstName }} ! Ta commande n°{{ order.id }} est enregistrée au nom de {{ order.customer.email }}.
+      Merci {{ order.customer.firstName }} ! Ta commande n°{{ order.id }} est enregistrée au nom de
+      {{ order.customer.email }}.
     </p>
 
     <ul>
@@ -21,17 +22,20 @@ const order = readLastOrder()!
     </ul>
 
     <template v-if="order.discount > 0">
-      <div class="row"><span>Sous-total</span><span>{{ formatPrice(order.subtotal) }}</span></div>
-      <div class="row"><span>Code {{ order.promoCode }}</span><span>−{{ formatPrice(order.discount) }}</span></div>
+      <div class="row">
+        <span>Sous-total</span><span>{{ formatPrice(order.subtotal) }}</span>
+      </div>
+      <div class="row">
+        <span>Code {{ order.promoCode }}</span
+        ><span>−{{ formatPrice(order.discount) }}</span>
+      </div>
     </template>
     <div class="total">
       <span>Total</span>
       <strong>{{ formatPrice(order.total) }}</strong>
     </div>
 
-    <p class="muted">
-      Livraison : {{ order.address.street }}, {{ order.address.postalCode }} {{ order.address.city }}
-    </p>
+    <p class="muted">Livraison : {{ order.address.street }}, {{ order.address.postalCode }} {{ order.address.city }}</p>
 
     <RouterLink to="/" class="btn">Continuer mes achats</RouterLink>
   </section>

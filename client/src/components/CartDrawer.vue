@@ -6,12 +6,32 @@ import { formatPrice, formatSize } from '@/utils/format'
 
 const router = useRouter()
 const {
-  items, isOpen, validating, validationFailed, subtotal, discount, total, canCheckout,
-  promo, promoCode, appliedCode, applyPromo, removePromo,
-  lineFor, maxFor, setQuantity, remove, close,
+  items,
+  isOpen,
+  validating,
+  validationFailed,
+  subtotal,
+  discount,
+  total,
+  canCheckout,
+  promo,
+  promoCode,
+  appliedCode,
+  applyPromo,
+  removePromo,
+  lineFor,
+  maxFor,
+  setQuantity,
+  remove,
+  close,
 } = useCart()
 
 const code = ref(promoCode.value)
+
+function clearPromo() {
+  removePromo()
+  code.value = ''
+}
 
 function checkout() {
   close()
@@ -57,9 +77,23 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
                 <div class="actions">
                   <div class="stepper">
-                    <button type="button" aria-label="Moins" :disabled="item.quantity <= 1" @click="setQuantity(item, item.quantity - 1)">−</button>
+                    <button
+                      type="button"
+                      aria-label="Moins"
+                      :disabled="item.quantity <= 1"
+                      @click="setQuantity(item, item.quantity - 1)"
+                    >
+                      −
+                    </button>
                     <span>{{ item.quantity }}</span>
-                    <button type="button" aria-label="Plus" :disabled="item.quantity >= maxFor(item)" @click="setQuantity(item, item.quantity + 1)">+</button>
+                    <button
+                      type="button"
+                      aria-label="Plus"
+                      :disabled="item.quantity >= maxFor(item)"
+                      @click="setQuantity(item, item.quantity + 1)"
+                    >
+                      +
+                    </button>
                   </div>
                   <button type="button" class="link" @click="remove(item)">Retirer</button>
                 </div>
@@ -69,8 +103,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
           <footer v-if="items.length > 0">
             <div v-if="appliedCode" class="promo-applied">
-              <span>Code <strong>{{ appliedCode }}</strong> appliqué (−{{ promo?.percent }} %)</span>
-              <button type="button" class="link" @click="removePromo(); code = ''">Retirer</button>
+              <span
+                >Code <strong>{{ appliedCode }}</strong> appliqué (−{{ promo?.percent }} %)</span
+              >
+              <button type="button" class="link" @click="clearPromo">Retirer</button>
             </div>
             <form v-else class="promo-form" @submit.prevent="applyPromo(code)">
               <input v-model="code" placeholder="Code promo" aria-label="Code promo" />
@@ -80,8 +116,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <p v-else-if="promo?.status === 'expired'" class="issue">Le code {{ promo.code }} a expiré.</p>
 
             <template v-if="discount > 0">
-              <div class="row"><span>Sous-total</span><span>{{ formatPrice(subtotal) }}</span></div>
-              <div class="row discount"><span>Remise</span><span>−{{ formatPrice(discount) }}</span></div>
+              <div class="row">
+                <span>Sous-total</span><span>{{ formatPrice(subtotal) }}</span>
+              </div>
+              <div class="row discount">
+                <span>Remise</span><span>−{{ formatPrice(discount) }}</span>
+              </div>
             </template>
             <div class="total">
               <span>Total</span>
