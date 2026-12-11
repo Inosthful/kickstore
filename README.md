@@ -77,12 +77,22 @@ Les paires viennent de Sketchfab, en licence Creative Commons Attribution (l'aut
 
 Le viewer oriente chaque modèle tout seul (axe long sur X, col à l'arrière, posé au sol) parce que les fichiers Sketchfab arrivent dans tous les sens, parfois avec les deux chaussures de la paire.
 
-## Tests et CI
+## Tests et qualité
 
 ```bash
-npm test
+npm test                    # tests unitaires et d'intégration de l'api, tests unitaires du client
+npm run coverage -w api     # avec la couverture (80 % minimum, sinon ça échoue)
+npm run coverage -w client
+npm run test:int -w client  # client contre le mock Prism, lancé tout seul
+npm run test:e2e -w client  # parcours d'achat dans Chromium (Playwright)
+npm run lint
+npm run format
 ```
 
-Les tests tournent sur une base SQLite à part. Ils vérifient les réponses 201 / 400 / 409, que la transaction annule tout si une seule paire manque, que trois commandes simultanées sur la dernière paire n'en laissent passer qu'une, et le calcul des codes promo.
+Côté api, `tests/unit` teste les fonctions seules (fusion des lignes du panier, calcul de la remise, validation zod, mise en forme d'un produit) et `tests/integration` passe par les routes avec supertest sur une base SQLite à part : réponses 201 / 400 / 409, transaction annulée si une seule paire manque, trois commandes simultanées sur la dernière paire dont une seule passe, codes promo.
+
+Côté client, `tests/unit` couvre le panier (`useCart`), le client HTTP et les composants avec Vue Test Utils. `tests/integration` appelle le mock Prism généré depuis le contrat, donc si le front attend autre chose que ce que décrit `openapi.yaml`, ça casse. Les tests e2e (`tests/e2e`) démarrent la vraie api sur une base neuve et le front, puis font le parcours complet : choix de la pointure, panier, code promo, commande. Les vues et le rendu 3D sont exclus de la couverture unitaire puisque ce sont eux que les e2e vérifient.
+
+La CI (`.github/workflows/ci.yml`) lance pour l'api et pour le client le lint, Prettier, les types, les tests avec la couverture, puis le job E2E une fois les deux verts.
 
 On travaille en GitHub Flow : une branche `feature/...` par US, une pull request vers `main`, et on merge en squash seulement quand la CI est verte. Une fois sur `main`, la CD construit les images Docker de l'api et du client et les publie sur le registre GitHub (`ghcr.io/inosthful/kickstore-api` et `kickstore-client`).
