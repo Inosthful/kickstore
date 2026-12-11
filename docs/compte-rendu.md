@@ -241,3 +241,58 @@ Deuxième piste, celle de mon portfolio : des modèles existants. Sketchfab a de
 - Ce sont des modèles faits par des fans de designs Nike, adidas, etc. Pour un projet de cours c'est acceptable, pour une vraie boutique il faudrait l'accord des marques.
 - Le front n'a toujours pas de tests automatisés ; la recette est manuelle, sur le vrai back.
 - three.js pèse 164 Ko gzippés ; il est dans un chunk à part, chargé seulement quand un viewer s'affiche.
+
+## 11. Séquence 5 : tests et qualité du code
+
+La limite de la séquence 4, c'était un front sans aucun test, avec une recette faite à la main. Le but ici : que la CI refuse une PR qui casse quelque chose, sans que j'aie besoin de cliquer partout.
+
+- **Lint et format** : ESLint (TypeScript + Vue) et Prettier pour tout le repo, avec une seule config à la racine. La CI les lance sur l'api et sur le client.
+- **Api** : les tests sont séparés en `tests/unit` (fusion des lignes du panier, calcul de la remise, schémas zod, mot de passe) et `tests/integration` (les routes avec supertest, sur une base de test). La couverture est à 98 % et la CI échoue sous 80 %.
+- **Client**, en trois niveaux :
+  - unitaires avec Vitest et Vue Test Utils : le panier, la session, le client HTTP et les composants ;
+  - intégration contre le mock Prism : si le front attend autre chose que ce que dit le contrat, ces tests cassent ;
+  - e2e avec Playwright sur le build de prod et la vraie api : pointure, panier, code promo, commande, paire en rupture, compte.
+- **Couverture du client** : les vues et le rendu 3D n'entrent pas dans la couverture unitaire. Ce sont les e2e qui les vérifient, et une couverture gonflée par des tests qui montent une scène WebGL pour rien ne prouverait rien.
+- **CI** : le job E2E démarre seulement quand les jobs API et Client sont verts, comme dans le pipeline vu en cours. Les quatre jobs (Contrat, API, Client, E2E) sont obligatoires pour merger sur `main`.
+
+## 12. Séquence 6 : sécuriser la communication
+
+Le site n'avait pas de comptes : n'importe qui passait commande, et rien n'était rattaché à personne. J'ai ajouté une vraie connexion, puis tout ce que l'arrivée d'un cookie de session oblige à traiter.
+
+> En tant que client, je veux créer un compte et retrouver mes commandes, afin de suivre ce que j'ai acheté.
+
+- **Contrat d'abord** : routes `/api/auth/*`, `GET /api/orders`, schémas `User` et erreurs 401 / 403 / 429, et deux schémas de sécurité (le cookie de session et l'en-tête `X-CSRF-Token`).
+- **Authentification** : mot de passe hashé avec scrypt. Le message d'erreur est le même que l'email existe ou non, et le temps de réponse aussi. Après 5 échecs, il faut attendre 15 minutes.
+- **Session** : un jeton aléatoire dans un cookie `httpOnly`, `SameSite=Lax`, `Secure` en production. La base n'en garde que le hash. L'utilisateur d'une requête vient toujours de la session, jamais d'un id envoyé par le front.
+- **SOP et CORS** : en local, le front (5173) et l'api (3000) sont deux origines différentes. L'api n'autorise que l'origine du front, avec les cookies. En ligne, tout est sur le même domaine.
+- **CSRF** : un cookie suffit à authentifier une requête, donc un autre site pourrait faire poster le navigateur à la place du client. Tout POST exige donc un jeton CSRF (double submit) que seul le vrai front peut lire.
+- **XSS** : Vue échappe tout ce qu'on affiche avec `{{ }}`, et `v-html` est interdit par ESLint. Un test e2e s'inscrit avec un prénom piégé (`<img src=x onerror=...>`) et vérifie qu'il s'affiche comme du texte.
+- **CSP** : générée au build dans le `index.html`. Le décodeur Draco des modèles 3D a demandé `'wasm-unsafe-eval'`. Je l'ai trouvé grâce aux e2e, qui échouent dès que la console signale une violation de CSP.
+- **En-têtes** : helmet côté api, `X-Frame-Options`, `nosniff` et `Referrer-Policy` côté serveur web.
+
+Ce que j'ai vérifié :
+
+- inscription, connexion, page compte avec les commandes, déconnexion ;
+- un POST sans jeton CSRF reçoit une 403 ;
+- la 6e tentative de connexion ratée reçoit une 429 ;
+- le prénom piégé reste du texte.
+
+## 13. Séquence 7 : mise en ligne
+
+Le site devait être accessible par une URL. J'ai choisi Vercel, ce qui a imposé un changement de base : sur Vercel, le disque est effacé entre deux exécutions, donc SQLite y perdait les comptes et les commandes.
+
+- **Base** : passage de SQLite à PostgreSQL partout. En local, un conteneur `db` dans docker-compose ; dans la CI, un service Postgres ; en ligne, une base Neon ajoutée depuis le Marketplace Vercel. Le changement n'a touché qu'une ligne du schéma Prisma et la config des tests.
+- **Vercel** : le front et l'api sont dans un seul projet. Le front est servi en statique, l'api tourne comme une fonction Node, et `/api`, `/docs` et `/openapi.yaml` lui sont envoyés. Comme tout est sur le même domaine, il n'y a pas de CORS en production et le cookie de session reste un cookie du même site.
+- **Déploiement continu** : le projet Vercel est relié au repo. Chaque PR a sa preview, et un merge sur `main` (donc après les quatre checks verts) part en production.
+
+Adresse : https://kickstore-ynov.vercel.app, avec la doc Swagger sur `/docs`.
+
+Ce que j'ai vérifié :
+
+- les 10 tests e2e passent contre le site en ligne et contre la stack `docker compose` ;
+- le merge d'une PR a bien déclenché un déploiement en production tout seul.
+
+### Limites
+
+- Les previews utilisent la même base que la production. Une PR qui modifie le schéma l'appliquerait donc à la base de prod dès sa preview.
+- `npm audit` signale 4 failles « high » dans le CLI de Prisma (un outil de développement, pas le code qui tourne en ligne). Pour les corriger, il faut passer à Prisma 7.
