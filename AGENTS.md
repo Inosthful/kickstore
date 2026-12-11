@@ -6,7 +6,7 @@ Consignes pour un agent de code (ou un nouveau développeur) qui travaille sur K
 
 Mono-repo npm avec trois workspaces :
 
-- `api/` : Express 5 + Prisma (SQLite), en TypeScript, lancé avec tsx
+- `api/` : Express 5 + Prisma (PostgreSQL), en TypeScript, lancé avec tsx
 - `client/` : Vue 3 + Vite, viewer 3D three.js dans `client/src/three`
 - `shared/types/` : types générés depuis `openapi.yaml`, importés par l'api et le client via `@kickstore/shared/types`
 
@@ -31,7 +31,7 @@ npm run lint:contract
 npm run types                # régénère shared/types depuis openapi.yaml
 ```
 
-Base locale : `npm run db:push -w api` puis `npm run db:seed -w api`. Le seed crée le compte `demo@kickstore.fr` / `kickstore` et les codes promo `KICK10` et `ETE20` (expiré).
+Base locale : un Postgres sur le port 5432 (`docker compose up -d db`), puis `npm run db:push -w api` et `npm run db:seed -w api`. Les tests utilisent les bases `kickstore_test` et `kickstore_e2e` sur le même serveur (le conteneur `db` les crée au premier démarrage), ou `TEST_DATABASE_URL` / `E2E_DATABASE_URL`. Le seed crée le compte `demo@kickstore.fr` / `kickstore` et les codes promo `KICK10` et `ETE20` (expiré).
 
 ## Façon de travailler
 
@@ -56,11 +56,11 @@ Base locale : `npm run db:push -w api` puis `npm run db:seed -w api`. Le seed cr
 - Ne jamais renvoyer `passwordHash` : passer par `toUser()`.
 - Pas de `v-html` (règle ESLint). Afficher les données avec `{{ }}`.
 - La CSP est générée au build dans `client/vite.config.ts`. Un nouveau domaine externe (polices, images, api) doit y être ajouté, sinon les e2e échouent sur la violation de CSP.
-- Ne pas commiter de `.env` ni de fichier `.db`.
+- Ne pas commiter de `.env`.
 
 ## Pièges connus
 
 - Les modèles 3D de `client/public/models` sont générés par `npm run model:add` (Draco + WebP) : ne pas les modifier à la main, et garder le crédit de l'auteur (licence CC-BY).
-- Les e2e tournent sur les ports 3001 et 5174 avec leur propre base `api/prisma/e2e.db`, pour ne pas tomber sur un serveur de dev déjà lancé.
-- Prisma refuse `db push --force-reset` lancé par un agent. Pour repartir d'une base vide en dev, supprimer le fichier `.db` puis `npm run db:push -w api`.
+- Les e2e tournent sur les ports 3001 et 5174 avec leur propre base, pour ne pas tomber sur un serveur de dev déjà lancé.
+- Prisma refuse `db push --force-reset` lancé par un agent. Inutile ici : `db push` crée ce qui manque, et le seed comme les tests vident eux-mêmes les tables.
 - Si le chemin du dossier contient un `:`, `npm run` ne trouve plus les binaires (le `:` sépare les entrées du PATH) : appeler `node_modules/.bin/...` directement, ou travailler dans un dossier sans `:`.
