@@ -9,6 +9,9 @@ info:
     Les remises (code promo) sont toujours calculées par le serveur.
 
     Les exemples servent aussi au mock Prism utilisé par le Front (`npm run mock`).
+
+    Sécurité : la session est un cookie `httpOnly` posé par le serveur. Toute requête POST
+    doit renvoyer en en-tête `X-CSRF-Token` le jeton obtenu sur `GET /api/auth/csrf`.
 servers:
   - url: http://localhost:3000
 security: []
@@ -22,6 +25,8 @@ tags:
     description: Support - revalider le panier stocké dans le navigateur
   - name: Catalogue
     description: Support - afficher les produits
+  - name: Compte
+    description: Inscription, connexion et commandes du client
 
 paths:
   /api/products/{id}/stock:
@@ -49,6 +54,26 @@ paths:
           $ref: '#/components/responses/NotFound'
 
   /api/orders:
+    get:
+      tags: [Compte]
+      summary: Commandes du client connecté
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Commandes, de la plus récente à la plus ancienne
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders]
+                properties:
+                  orders:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags: [Commande]
       summary: Valider une commande
@@ -56,6 +81,9 @@ paths:
         Le stock est re-vérifié puis décrémenté dans une seule transaction.
         Si une paire manque, rien n'est enregistré.
         Un code promo invalide ou expiré renvoie une 400 sur `promoCode`.
+        Si le client est connecté, la commande est rattachée à son compte.
+      security:
+        - csrf: []
       requestBody:
         required: true
         content:
@@ -63,6 +91,8 @@ paths:
             schema:
               $ref: '#/components/schemas/OrderRequest'
       responses:
+        '403':
+          $ref: '#/components/responses/CsrfInvalid'
         '201':
           description: Commande créée
           content:
@@ -125,6 +155,8 @@ paths:
       description: |
         Le serveur recalcule les prix, vérifie le stock de chaque ligne et applique le code promo.
         Un code refusé ne bloque pas le panier : la réponse reste 200 et `promo.status` l'indique.
+      security:
+        - csrf: []
       requestBody:
         required: true
         content:
@@ -132,6 +164,8 @@ paths:
             schema:
               $ref: '#/components/schemas/CartRequest'
       responses:
+        '403':
+          $ref: '#/components/responses/CsrfInvalid'
         '200':
           description: Panier recalculé
           content:
@@ -203,7 +237,132 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/auth/csrf:
+    get:
+      tags: [Compte]
+      summary: Jeton anti-CSRF
+      description: Pose le cookie `kickstore_csrf` et renvoie la même valeur, à renvoyer dans `X-CSRF-Token`.
+      responses:
+        '200':
+          description: Jeton
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [csrfToken]
+                properties:
+                  csrfToken: { type: string, example: 3q2-7wAAAAA }
+
+  /api/auth/register:
+    post:
+      tags: [Compte]
+      summary: Créer un compte
+      description: Connecte directement le nouveau client (cookie de session).
+      security:
+        - csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '403':
+          $ref: '#/components/responses/CsrfInvalid'
+        '201':
+          description: Compte créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          description: Email déjà utilisé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: EMAIL_TAKEN
+                message: Un compte existe déjà avec cet email
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/auth/login:
+    post:
+      tags: [Compte]
+      summary: Se connecter
+      security:
+        - csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '403':
+          $ref: '#/components/responses/CsrfInvalid'
+        '200':
+          description: Connecté, le cookie de session est posé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Email ou mot de passe incorrect (sans dire lequel)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_CREDENTIALS
+                message: Email ou mot de passe incorrect
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/auth/logout:
+    post:
+      tags: [Compte]
+      summary: Se déconnecter
+      security:
+        - csrf: []
+      responses:
+        '403':
+          $ref: '#/components/responses/CsrfInvalid'
+        '204':
+          description: Session supprimée
+
+  /api/auth/me:
+    get:
+      tags: [Compte]
+      summary: Client connecté
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Client connecté
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
 components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: kickstore_session
+      description: Cookie httpOnly, SameSite=Lax, posé à la connexion
+    csrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Valeur renvoyée par GET /api/auth/csrf, comparée au cookie kickstore_csrf
+
   examples:
     ProductExample:
       value:
@@ -232,6 +391,39 @@ components:
         type: integer
 
   responses:
+    Unauthorized:
+      description: Pas de session valide
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: UNAUTHORIZED
+            message: Connexion requise
+    ValidationError:
+      description: Données invalides, `issues` indique les champs
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    CsrfInvalid:
+      description: En-tête X-CSRF-Token absent ou différent du cookie
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: CSRF_INVALID
+            message: Jeton CSRF invalide
+    TooManyRequests:
+      description: Trop de tentatives, réessayer plus tard
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: TOO_MANY_REQUESTS
+            message: Trop de tentatives, réessaie dans quelques minutes
     NotFound:
       description: Produit introuvable
       content:
@@ -246,7 +438,9 @@ components:
       properties:
         code:
           type: string
-          description: VALIDATION_ERROR, NOT_FOUND, OUT_OF_STOCK ou INTERNAL_ERROR
+          description: |
+            VALIDATION_ERROR, NOT_FOUND, OUT_OF_STOCK, UNAUTHORIZED, INVALID_CREDENTIALS,
+            EMAIL_TAKEN, CSRF_INVALID, TOO_MANY_REQUESTS ou INTERNAL_ERROR
         message:
           type: string
         issues:
@@ -449,3 +643,29 @@ components:
           items:
             $ref: '#/components/schemas/OrderItem'
         createdAt: { type: string, format: date-time }
+
+    User:
+      type: object
+      required: [id, email, firstName, lastName, createdAt]
+      properties:
+        id: { type: integer, example: 1 }
+        email: { type: string, format: email, example: ada@example.com }
+        firstName: { type: string, example: Ada }
+        lastName: { type: string, example: Lovelace }
+        createdAt: { type: string, format: date-time, example: '2026-12-01T10:00:00.000Z' }
+
+    RegisterRequest:
+      type: object
+      required: [email, password, firstName, lastName]
+      properties:
+        email: { type: string, format: email, maxLength: 254, example: ada@example.com }
+        password: { type: string, minLength: 8, maxLength: 128, example: motdepasse }
+        firstName: { type: string, minLength: 1, maxLength: 50, example: Ada }
+        lastName: { type: string, minLength: 1, maxLength: 50, example: Lovelace }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, example: ada@example.com }
+        password: { type: string, minLength: 1, example: motdepasse }

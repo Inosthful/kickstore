@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client'
+import { hashPassword } from '../src/services/auth'
 
 const prisma = new PrismaClient()
 
@@ -276,6 +277,7 @@ async function main() {
   await prisma.promoCode.deleteMany()
   await prisma.orderItem.deleteMany()
   await prisma.order.deleteMany()
+  await prisma.user.deleteMany()
   await prisma.stock.deleteMany()
   await prisma.product.deleteMany()
 
@@ -294,8 +296,16 @@ async function main() {
   }
 
   await prisma.promoCode.createMany({ data: promoCodes })
+  await prisma.user.create({
+    data: {
+      email: 'demo@kickstore.fr',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      passwordHash: await hashPassword('kickstore'),
+    },
+  })
 
-  console.log(`${catalog.length} produits et ${promoCodes.length} codes promo insérés`)
+  console.log(`${catalog.length} produits, ${promoCodes.length} codes promo et le compte de démo insérés`)
 }
 
 main().finally(() => prisma.$disconnect())

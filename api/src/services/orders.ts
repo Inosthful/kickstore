@@ -9,7 +9,7 @@ import { checkPromo, discountFor } from './promo'
 
 type OrderWithItems = Order & { items: (OrderItem & { product: Product })[] }
 
-export async function createOrder({ customer, address, items, promoCode }: OrderRequest) {
+export async function createOrder({ customer, address, items, promoCode }: OrderRequest, userId?: number) {
   const lines = mergeLines(items)
   const promo = promoCode ? await checkPromo(promoCode) : undefined
 
@@ -56,6 +56,7 @@ export async function createOrder({ customer, address, items, promoCode }: Order
       data: {
         ...customer,
         ...address,
+        userId,
         total: subtotal - discount,
         discount,
         promoCode: promo?.code,
@@ -68,6 +69,15 @@ export async function createOrder({ customer, address, items, promoCode }: Order
   })
 
   return toOrderResponse(order)
+}
+
+export async function listOrders(userId: number) {
+  const orders = await prisma.order.findMany({
+    where: { userId },
+    orderBy: { id: 'desc' },
+    include: { items: { include: { product: true } } },
+  })
+  return orders.map(toOrderResponse)
 }
 
 function toOrderResponse(order: OrderWithItems): OrderResponse {

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { readLastOrder } from '@/composables/lastOrder'
+import { useAuth } from '@/composables/useAuth'
 import { formatPrice, formatSize } from '@/utils/format'
 
 const order = readLastOrder()!
+const { user } = useAuth()
 </script>
 
 <template>
@@ -38,6 +40,7 @@ const order = readLastOrder()!
     <p class="muted">Livraison : {{ order.address.street }}, {{ order.address.postalCode }} {{ order.address.city }}</p>
 
     <RouterLink to="/" class="btn">Continuer mes achats</RouterLink>
+    <RouterLink v-if="user" :to="{ name: 'account' }" class="link">Retrouver la commande dans mon compte</RouterLink>
   </section>
 </template>
 

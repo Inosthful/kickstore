@@ -26,10 +26,12 @@ export default defineConfig({
       reuseExistingServer: !ci,
     },
     {
-      command: 'npm run dev -- --port 5174 --strictPort',
+      // build de prod servi tel quel, pour tester aussi la CSP
+      command: 'npx vite build && npx vite preview --port 5174 --strictPort',
       url: front,
       env: { VITE_API_URL: api },
       reuseExistingServer: !ci,
+      timeout: 120_000,
     },
   ],
 })
