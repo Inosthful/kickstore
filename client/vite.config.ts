@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import vue from '@vitejs/plugin-vue'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
@@ -44,5 +45,24 @@ export default defineConfig({
   },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+  },
+  test: {
+    environment: 'happy-dom',
+    include: ['tests/{unit,integration}/**/*.test.ts'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,vue}'],
+      // le rendu 3D, les vues et le routeur sont couverts par les tests e2e
+      exclude: [
+        'src/three/**',
+        'src/views/**',
+        'src/components/SneakerViewer.vue',
+        'src/components/HeroShowcase.vue',
+        'src/main.ts',
+        'src/router.ts',
+        'src/App.vue',
+      ],
+      thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
+    },
   },
 })

@@ -9,7 +9,12 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "mock": "prism mock ../openapi.yaml -p 4010",
-    "dev:mock": "vite --mode mock"
+    "dev:mock": "vite --mode mock",
+    "test": "vitest run tests/unit",
+    "test:int:run": "vitest run tests/integration --mode mock",
+    "test:int": "start-server-and-test mock tcp:4010 test:int:run",
+    "coverage": "vitest run tests/unit --coverage",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@kickstore/shared": "*",

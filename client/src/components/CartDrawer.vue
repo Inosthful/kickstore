@@ -28,6 +28,11 @@ const {
 
 const code = ref(promoCode.value)
 
+function clearPromo() {
+  removePromo()
+  code.value = ''
+}
+
 function checkout() {
   close()
   router.push({ name: 'checkout' })
@@ -101,16 +106,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
               <span
                 >Code <strong>{{ appliedCode }}</strong> appliqué (−{{ promo?.percent }} %)</span
               >
-              <button
-                type="button"
-                class="link"
-                @click="
-                  removePromo()
-                  code = ''
-                "
-              >
-                Retirer
-              </button>
+              <button type="button" class="link" @click="clearPromo">Retirer</button>
             </div>
             <form v-else class="promo-form" @submit.prevent="applyPromo(code)">
               <input v-model="code" placeholder="Code promo" aria-label="Code promo" />
