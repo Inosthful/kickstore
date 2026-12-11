@@ -33,3 +33,20 @@ export const orderRequestSchema = z.object({
 
 export type CartLineInput = z.infer<typeof cartLine>
 export type OrderRequest = z.infer<typeof orderRequestSchema>
+
+const email = z.string().trim().toLowerCase().pipe(z.email('Email invalide'))
+
+export const registerSchema = z.object({
+  email: email.pipe(z.string().max(254)),
+  password: z.string().min(8, '8 caractères minimum').max(128),
+  firstName: text.max(50),
+  lastName: text.max(50),
+})
+
+export const loginSchema = z.object({
+  email,
+  password: z.string().min(1, 'Champ requis').max(128),
+})
+
+export type RegisterInput = z.infer<typeof registerSchema>
+export type LoginInput = z.infer<typeof loginSchema>

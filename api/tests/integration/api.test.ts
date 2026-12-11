@@ -1,9 +1,15 @@
 import request from 'supertest'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../src/app'
 import { prisma } from '../../src/db'
+import { browser } from './helpers'
 
 const app = createApp()
+let http: Awaited<ReturnType<typeof browser>>
+
+beforeAll(async () => {
+  http = await browser(app)
+})
 
 const customer = { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com' }
 
@@ -65,21 +71,21 @@ beforeEach(async () => {
 
 describe('GET /api/products', () => {
   it("liste les produits dans l'ordre du catalogue", async () => {
-    const res = await request(app).get('/api/products')
+    const res = await http.get('/api/products')
 
     expect(res.status).toBe(200)
     expect(res.body.products.map((p: { id: number }) => p.id)).toEqual([dunk, samba])
   })
 
   it("renvoie 404 pour un id qui n'est pas un nombre", async () => {
-    const res = await request(app).get('/api/products/abc')
+    const res = await http.get('/api/products/abc')
 
     expect(res.status).toBe(404)
     expect(res.body.code).toBe('NOT_FOUND')
   })
 
   it('expose le produit avec son modèle 3D et son crédit', async () => {
-    const res = await request(app).get(`/api/products/${dunk}`)
+    const res = await http.get(`/api/products/${dunk}`)
 
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({
@@ -94,7 +100,7 @@ describe('GET /api/products', () => {
 
 describe('GET /api/products/:id/stock', () => {
   it('renvoie les pointures triées avec leur stock', async () => {
-    const res = await request(app).get(`/api/products/${dunk}/stock`)
+    const res = await http.get(`/api/products/${dunk}/stock`)
 
     expect(res.status).toBe(200)
     expect(res.body).toEqual({
@@ -106,7 +112,7 @@ describe('GET /api/products/:id/stock', () => {
   })
 
   it('renvoie 404 pour un produit inconnu', async () => {
-    const res = await request(app).get('/api/products/9999/stock')
+    const res = await http.get('/api/products/9999/stock')
 
     expect(res.status).toBe(404)
     expect(res.body.code).toBe('NOT_FOUND')
@@ -115,15 +121,13 @@ describe('GET /api/products/:id/stock', () => {
 
 describe('POST /api/cart/validate', () => {
   it('recalcule le prix côté serveur et signale les ruptures', async () => {
-    const res = await request(app)
-      .post('/api/cart/validate')
-      .send({
-        items: [
-          { productId: dunk, size: 42, quantity: 2 },
-          { productId: dunk, size: 43, quantity: 1 },
-          { productId: 9999, size: 42, quantity: 1 },
-        ],
-      })
+    const res = await http.post('/api/cart/validate').send({
+      items: [
+        { productId: dunk, size: 42, quantity: 2 },
+        { productId: dunk, size: 43, quantity: 1 },
+        { productId: 9999, size: 42, quantity: 1 },
+      ],
+    })
 
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({ subtotal: 30000, discount: 0, total: 30000 })
@@ -132,9 +136,7 @@ describe('POST /api/cart/validate', () => {
   })
 
   it('refuse une quantité hors limites', async () => {
-    const res = await request(app)
-      .post('/api/cart/validate')
-      .send({ items: [{ productId: dunk, size: 42, quantity: 99 }] })
+    const res = await http.post('/api/cart/validate').send({ items: [{ productId: dunk, size: 42, quantity: 99 }] })
 
     expect(res.status).toBe(400)
     expect(res.body.issues[0].path).toBe('items.0.quantity')
@@ -143,16 +145,14 @@ describe('POST /api/cart/validate', () => {
 
 describe('POST /api/orders', () => {
   it('crée la commande, décrémente le stock et enregistre les lignes', async () => {
-    const res = await request(app)
-      .post('/api/orders')
-      .send({
-        customer,
-        address,
-        items: [
-          { productId: dunk, size: 42, quantity: 2 },
-          { productId: samba, size: 40, quantity: 1 },
-        ],
-      })
+    const res = await http.post('/api/orders').send({
+      customer,
+      address,
+      items: [
+        { productId: dunk, size: 42, quantity: 2 },
+        { productId: samba, size: 40, quantity: 1 },
+      ],
+    })
 
     expect(res.status).toBe(201)
     expect(res.body.total).toBe(25000)
@@ -162,13 +162,11 @@ describe('POST /api/orders', () => {
   })
 
   it('renvoie 400 avec le chemin des champs invalides', async () => {
-    const res = await request(app)
-      .post('/api/orders')
-      .send({
-        customer: { ...customer, email: 'pas-un-email' },
-        address: { ...address, postalCode: '12' },
-        items: [{ productId: dunk, size: 42, quantity: 1 }],
-      })
+    const res = await http.post('/api/orders').send({
+      customer: { ...customer, email: 'pas-un-email' },
+      address: { ...address, postalCode: '12' },
+      items: [{ productId: dunk, size: 42, quantity: 1 }],
+    })
 
     expect(res.status).toBe(400)
     expect(res.body.issues.map((i: { path: string }) => i.path)).toEqual(['customer.email', 'address.postalCode'])
@@ -176,16 +174,14 @@ describe('POST /api/orders', () => {
   })
 
   it('renvoie 409 et annule tout si une seule ligne est en rupture', async () => {
-    const res = await request(app)
-      .post('/api/orders')
-      .send({
-        customer,
-        address,
-        items: [
-          { productId: dunk, size: 42, quantity: 1 },
-          { productId: samba, size: 40, quantity: 2 },
-        ],
-      })
+    const res = await http.post('/api/orders').send({
+      customer,
+      address,
+      items: [
+        { productId: dunk, size: 42, quantity: 1 },
+        { productId: samba, size: 40, quantity: 2 },
+      ],
+    })
 
     expect(res.status).toBe(409)
     expect(res.body.code).toBe('OUT_OF_STOCK')
@@ -196,9 +192,7 @@ describe('POST /api/orders', () => {
 
   it("ne vend la dernière paire qu'à une seule commande simultanée", async () => {
     const send = () =>
-      request(app)
-        .post('/api/orders')
-        .send({ customer, address, items: [{ productId: samba, size: 40, quantity: 1 }] })
+      http.post('/api/orders').send({ customer, address, items: [{ productId: samba, size: 40, quantity: 1 }] })
 
     const results = await Promise.all([send(), send(), send()])
     const statuses = results.map((r) => r.status).sort()
@@ -221,7 +215,7 @@ describe('code promo', () => {
   })
 
   it('applique la remise dans le panier, quelle que soit la casse', async () => {
-    const res = await request(app)
+    const res = await http
       .post('/api/cart/validate')
       .send({ items: [{ productId: dunk, size: 42, quantity: 2 }], promoCode: 'kick10' })
 
@@ -239,7 +233,7 @@ describe('code promo', () => {
       ['ETE20', 'expired'],
       ['NIMPORTE', 'invalid'],
     ]) {
-      const res = await request(app)
+      const res = await http
         .post('/api/cart/validate')
         .send({ items: [{ productId: dunk, size: 42, quantity: 1 }], promoCode: code })
 
@@ -249,7 +243,7 @@ describe('code promo', () => {
   })
 
   it('enregistre la remise avec la commande', async () => {
-    const res = await request(app)
+    const res = await http
       .post('/api/orders')
       .send({ customer, address, items: [{ productId: dunk, size: 42, quantity: 1 }], promoCode: 'KICK10' })
 
@@ -260,7 +254,7 @@ describe('code promo', () => {
   })
 
   it('refuse la commande avec un code expiré sans toucher au stock', async () => {
-    const res = await request(app)
+    const res = await http
       .post('/api/orders')
       .send({ customer, address, items: [{ productId: dunk, size: 42, quantity: 1 }], promoCode: 'ETE20' })
 
@@ -273,14 +267,14 @@ describe('code promo', () => {
 
 describe('erreurs génériques', () => {
   it('renvoie 400 sur un JSON mal formé', async () => {
-    const res = await request(app).post('/api/orders').set('Content-Type', 'application/json').send('{"items":')
+    const res = await http.post('/api/orders').set('Content-Type', 'application/json').send('{"items":')
 
     expect(res.status).toBe(400)
     expect(res.body).toMatchObject({ code: 'VALIDATION_ERROR', issues: [{ path: '', message: 'JSON invalide' }] })
   })
 
   it('renvoie 404 sur une route inconnue', async () => {
-    const res = await request(app).get('/api/nope')
+    const res = await http.get('/api/nope')
 
     expect(res.status).toBe(404)
     expect(res.body.code).toBe('NOT_FOUND')
@@ -288,7 +282,7 @@ describe('erreurs génériques', () => {
 
   it('sert la doc Swagger et le contrat', async () => {
     expect((await request(app).get('/')).headers.location).toBe('/docs')
-    expect((await request(app).get('/docs/')).status).toBe(200)
-    expect((await request(app).get('/openapi.yaml')).text).toContain('openapi:')
+    expect((await http.get('/docs/')).status).toBe(200)
+    expect((await http.get('/openapi.yaml')).text).toContain('openapi:')
   })
 })
