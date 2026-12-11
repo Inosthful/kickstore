@@ -11,7 +11,12 @@
   --stage-glow: #2a2a33;
   --radius: 16px;
   --font-display: 'Space Grotesk', Inter, system-ui, sans-serif;
-  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
@@ -89,7 +94,10 @@ h3 {
   color: #fff;
   font-weight: 600;
   text-align: center;
-  transition: transform 0.15s, opacity 0.15s, background 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background 0.15s;
 }
 
 .btn:hover:not(:disabled) {
@@ -135,7 +143,9 @@ h3 {
   background: var(--surface);
   font-size: 14px;
   font-weight: 500;
-  transition: background 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
 }
 
 .chip:hover {

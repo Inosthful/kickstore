@@ -63,8 +63,7 @@ function mockPrefer(promoCode?: string): Record<string, string> {
 export const api = {
   listProducts: () => request<{ products: Product[] }>('/api/products').then((r) => r.products),
   getProduct: (id: number) => request<Product>(`/api/products/${id}`),
-  getStock: (id: number) =>
-    request<StockResponse>(`/api/products/${id}/stock`).then((r) => r.sizes),
+  getStock: (id: number) => request<StockResponse>(`/api/products/${id}/stock`).then((r) => r.sizes),
   validateCart: (items: CartLineInput[], promoCode?: string) =>
     post<CartValidation>('/api/cart/validate', { items, promoCode }, mockPrefer(promoCode)),
   createOrder: (order: OrderRequest) => post<Order>('/api/orders', order, mockPrefer(order.promoCode)),

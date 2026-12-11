@@ -50,9 +50,13 @@ const cli = join(root, 'node_modules/.bin/gltf-transform')
 // on convertit d'abord en metal/roughness, puis on optimise
 const converted = join(tmpdir(), `${slug}-metalrough.glb`)
 execFileSync(cli, ['metalrough', source, converted], { stdio: 'inherit' })
-execFileSync(cli, ['optimize', converted, output, '--compress', 'draco', '--texture-compress', 'webp', '--texture-size', '2048'], {
-  stdio: 'inherit',
-})
+execFileSync(
+  cli,
+  ['optimize', converted, output, '--compress', 'draco', '--texture-compress', 'webp', '--texture-size', '2048'],
+  {
+    stdio: 'inherit',
+  },
+)
 rmSync(converted, { force: true })
 
 // lecture des métadonnées dans le chunk JSON du glb produit

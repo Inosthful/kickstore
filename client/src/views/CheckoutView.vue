@@ -65,7 +65,8 @@ async function submit() {
       conflicts.value = e.conflicts
       await cart.revalidate()
     } else {
-      formError.value = e.status === 0 ? 'Le serveur est injoignable, réessaie dans un instant.' : 'Une erreur est survenue, réessaie.'
+      formError.value =
+        e.status === 0 ? 'Le serveur est injoignable, réessaie dans un instant.' : 'Une erreur est survenue, réessaie.'
     }
   } finally {
     submitting.value = false
@@ -122,7 +123,9 @@ async function submit() {
         </li>
       </ul>
       <template v-if="cart.discount.value > 0">
-        <div class="row"><span>Sous-total</span><span>{{ formatPrice(cart.subtotal.value) }}</span></div>
+        <div class="row">
+          <span>Sous-total</span><span>{{ formatPrice(cart.subtotal.value) }}</span>
+        </div>
         <div class="row discount">
           <span>Code {{ cart.appliedCode.value }}</span>
           <span>−{{ formatPrice(cart.discount.value) }}</span>

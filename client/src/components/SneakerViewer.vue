@@ -5,12 +5,15 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { disposeSneaker, loadSneaker } from '@/three/loader'
 import { TARGET, createCamera, createRenderer, createStage } from '@/three/stage'
 
-const props = withDefaults(defineProps<{ src: string; autoRotate?: boolean; interactive?: boolean; zoom?: boolean }>(), {
-  autoRotate: true,
-  interactive: true,
-  // sans zoom, la molette fait défiler la page au lieu d'être capturée par la scène
-  zoom: true,
-})
+const props = withDefaults(
+  defineProps<{ src: string; autoRotate?: boolean; interactive?: boolean; zoom?: boolean }>(),
+  {
+    autoRotate: true,
+    interactive: true,
+    // sans zoom, la molette fait défiler la page au lieu d'être capturée par la scène
+    zoom: true,
+  },
+)
 const emit = defineEmits<{ loaded: []; error: [] }>()
 
 const canvas = ref<HTMLCanvasElement>()
@@ -82,7 +85,10 @@ onMounted(() => {
     camera.aspect = width / height
     camera.updateProjectionMatrix()
     const fit = Math.max(1, 1.3 / camera.aspect)
-    camera.position.sub(TARGET).setLength(baseDistance * fit).add(TARGET)
+    camera.position
+      .sub(TARGET)
+      .setLength(baseDistance * fit)
+      .add(TARGET)
     controls!.maxDistance = Math.max(90, baseDistance * fit)
   }
   const observer = new ResizeObserver(resize)
@@ -105,8 +111,14 @@ onMounted(() => {
   })
 })
 
-watch(() => props.src, (src) => renderer && show(src))
-watch(() => props.autoRotate, (on) => controls && (controls.autoRotate = on))
+watch(
+  () => props.src,
+  (src) => renderer && show(src),
+)
+watch(
+  () => props.autoRotate,
+  (on) => controls && (controls.autoRotate = on),
+)
 
 defineExpose({
   view(preset: 'side' | 'front' | 'top' | 'heel' | 'quarter') {

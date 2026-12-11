@@ -22,7 +22,13 @@ function load(): CartItem[] {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
     if (!Array.isArray(parsed)) return []
     return parsed
-      .filter((i) => Number.isInteger(i?.productId) && typeof i.size === 'number' && Number.isInteger(i.quantity) && typeof i.image === 'string')
+      .filter(
+        (i) =>
+          Number.isInteger(i?.productId) &&
+          typeof i.size === 'number' &&
+          Number.isInteger(i.quantity) &&
+          typeof i.image === 'string',
+      )
       .map((i) => ({ ...i, quantity: clamp(i.quantity) }))
   } catch {
     return []
@@ -112,9 +118,7 @@ export function useCart() {
   const canCheckout = computed(
     () => items.value.length > 0 && !validating.value && !validationFailed.value && !hasIssues.value,
   )
-  const payload = computed(() =>
-    items.value.map(({ productId, size, quantity }) => ({ productId, size, quantity })),
-  )
+  const payload = computed(() => items.value.map(({ productId, size, quantity }) => ({ productId, size, quantity })))
 
   const lineFor = (item: CartItem) => lines.value[keyOf(item)]
 

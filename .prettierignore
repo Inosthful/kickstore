@@ -1,0 +1,10 @@
+dist
+coverage
+node_modules
+client/public
+client/playwright-report
+client/test-results
+shared/types/api.d.ts
+package-lock.json
+*.md
+openapi.yaml

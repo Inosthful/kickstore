@@ -43,7 +43,9 @@ const selected = defineModel<number | null>({ required: true })
   border-radius: 8px;
   background: var(--surface);
   font-weight: 600;
-  transition: border-color 0.12s, background 0.12s;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
 }
 
 .size:hover:not(:disabled) {
