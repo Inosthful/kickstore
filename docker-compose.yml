@@ -1,4 +1,19 @@
 services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: kickstore
+      POSTGRES_PASSWORD: kickstore
+      POSTGRES_DB: kickstore
+    volumes:
+      - ./api/prisma/init-test-databases.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - '5432:5432'
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'kickstore']
+      interval: 2s
+      retries: 15
+
   api:
     build:
       context: .
@@ -6,7 +21,11 @@ services:
     ports:
       - '3000:3000'
     environment:
+      DATABASE_URL: postgresql://kickstore:kickstore@db:5432/kickstore
       FRONT_URL: http://localhost:8080
+    depends_on:
+      db:
+        condition: service_healthy
 
   client:
     build:

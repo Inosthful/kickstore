@@ -16,7 +16,6 @@ COPY api api
 WORKDIR /app/api
 RUN npx prisma generate
 
-ENV DATABASE_URL=file:./kickstore.db
 EXPOSE 3000
 
 # base recréée et remplie à chaque démarrage, c'est une démo

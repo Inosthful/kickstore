@@ -1,8 +1,11 @@
 import { defineConfig } from 'vitest/config'
 
+// base à part pour les tests (global-setup et workers en héritent), ils vident les tables qu'ils utilisent
+process.env.DATABASE_URL =
+  process.env.TEST_DATABASE_URL ?? 'postgresql://kickstore:kickstore@localhost:5432/kickstore_test'
+
 export default defineConfig({
   test: {
-    env: { DATABASE_URL: 'file:./test.db' },
     globalSetup: ['tests/global-setup.ts'],
     fileParallelism: false,
     coverage: {

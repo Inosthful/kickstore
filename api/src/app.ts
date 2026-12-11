@@ -15,6 +15,7 @@ import { csrfProtection, loadUser } from './session'
 
 export function createApp() {
   const app = express()
+  if (config.behindProxy) app.set('trust proxy', 1)
 
   app.use(helmet())
   app.use(cors({ origin: config.frontUrl, credentials: true }))

@@ -2,6 +2,8 @@
 
 Projet du TP « Coordination Front / Back ». C'est un mini site de sneakers façon StockX : on choisit sa pointure, on remplit son panier et on valide sa commande, avec un stock vérifié par le serveur. Depuis la séquence 4, chaque paire est un vrai modèle 3D qu'on peut faire tourner (three.js), avec les prix et coloris relevés sur StockX.
 
+Le site est en ligne sur **https://kickstore-zeta.vercel.app** (doc Swagger du contrat sur [/docs](https://kickstore-zeta.vercel.app/docs)).
+
 Le compte-rendu (user stories, points de synchro, DoD, MoSCoW) est dans [docs/compte-rendu.md](docs/compte-rendu.md) et le board du sprint est ici : [KickStore · coordination Front / Back](https://github.com/users/Inosthful/projects/2).
 
 ## Organisation
@@ -10,7 +12,7 @@ C'est un mono-repo (workspaces npm) :
 
 ```
 openapi.yaml         le contrat d'API, écrit avant le code
-api/                 API Express en TypeScript, Prisma sur SQLite
+api/                 API Express en TypeScript, Prisma sur PostgreSQL
 client/              front Vue 3 + Vite, viewer three.js dans client/src/three
 client/public/models les 15 modèles 3D (glb compressés) et leurs vignettes
 client/tools/        script d'ajout d'un modèle (optimisation + crédit)
@@ -31,9 +33,9 @@ Le plus simple, avec Docker :
 docker compose up --build
 ```
 
-Le client est sur http://localhost:8080 et l'api sur http://localhost:3000 (la doc Swagger du contrat est sur `/docs`). La base est recréée avec les données de démo à chaque démarrage.
+Le client est sur http://localhost:8080 et l'api sur http://localhost:3000 (la doc Swagger du contrat est sur `/docs`). Postgres tourne dans un conteneur à côté, et la base est remise aux données de démo à chaque démarrage de l'api.
 
-Sans Docker, on installe tout depuis la racine :
+Sans Docker pour l'api et le front, il faut quand même un Postgres sur le port 5432 (`docker compose up -d db` en lance un, avec les identifiants de `api/.env.example`). Puis on installe tout depuis la racine :
 
 ```bash
 npm install
@@ -54,6 +56,18 @@ npm run dev:client
 ```
 
 La base de démo contient un compte client : `demo@kickstore.fr`, mot de passe `kickstore`. On peut aussi en créer un sur `/inscription`.
+
+## Mise en ligne
+
+Le front et l'api sont déployés ensemble sur Vercel, dans un seul projet décrit par `vercel.json` :
+
+- le front est le build Vite, servi en fichiers statiques ;
+- l'api tourne comme une fonction Node (`api/src/index.ts` exporte l'app Express), et Vercel lui envoie `/api`, `/docs` et `/openapi.yaml` ;
+- la base est un Postgres Neon ajouté depuis le Marketplace Vercel, qui fournit `DATABASE_URL`. Le build de l'api applique le schéma avec `prisma db push`.
+
+Comme tout est servi depuis le même domaine, le front appelle l'api en relatif (`VITE_API_URL` vide) : pas de CORS en production, et le cookie de session reste un cookie du même site, sans avoir besoin de `SameSite=None`. Sur Vercel, `NODE_ENV=production` rend les cookies `Secure`, et l'api fait confiance au proxy pour lire l'IP du client (utile pour la limite de tentatives de connexion). Les en-têtes `X-Frame-Options`, `nosniff` et `Referrer-Policy` sont posés par `vercel.json`, la CSP est déjà dans le `index.html` du build.
+
+Pour remettre les données de démo en ligne : `vercel env pull`, puis `npm run db:seed -w api` avec cette `DATABASE_URL`.
 
 ## Travailler sans le back (mock Prism)
 
@@ -110,9 +124,9 @@ npm run lint
 npm run format
 ```
 
-Côté api, `tests/unit` teste les fonctions seules (fusion des lignes du panier, calcul de la remise, validation zod, mise en forme d'un produit) et `tests/integration` passe par les routes avec supertest sur une base SQLite à part : réponses 201 / 400 / 409, transaction annulée si une seule paire manque, trois commandes simultanées sur la dernière paire dont une seule passe, codes promo.
+Côté api, `tests/unit` teste les fonctions seules (fusion des lignes du panier, calcul de la remise, validation zod, mise en forme d'un produit) et `tests/integration` passe par les routes avec supertest sur une base Postgres à part (`kickstore_test`, ou `TEST_DATABASE_URL`) : réponses 201 / 400 / 409, transaction annulée si une seule paire manque, trois commandes simultanées sur la dernière paire dont une seule passe, codes promo.
 
-Côté client, `tests/unit` couvre le panier (`useCart`), la session (`useAuth`), le client HTTP (cookies, jeton CSRF) et les composants avec Vue Test Utils. `tests/integration` appelle le mock Prism généré depuis le contrat, donc si le front attend autre chose que ce que décrit `openapi.yaml`, ça casse. Les tests e2e (`tests/e2e`) démarrent la vraie api sur une base neuve et le build de prod du front, puis font les parcours complets : choix de la pointure, panier, code promo, commande, inscription, connexion, commandes du compte et déconnexion. Les vues et le rendu 3D sont exclus de la couverture unitaire puisque ce sont eux que les e2e vérifient.
+Côté client, `tests/unit` couvre le panier (`useCart`), la session (`useAuth`), le client HTTP (cookies, jeton CSRF) et les composants avec Vue Test Utils. `tests/integration` appelle le mock Prism généré depuis le contrat, donc si le front attend autre chose que ce que décrit `openapi.yaml`, ça casse. Les tests e2e (`tests/e2e`) démarrent la vraie api sur la base `kickstore_e2e` (ou `E2E_DATABASE_URL`) remise à zéro par le seed et le build de prod du front, puis font les parcours complets : choix de la pointure, panier, code promo, commande, inscription, connexion, commandes du compte et déconnexion. Les vues et le rendu 3D sont exclus de la couverture unitaire puisque ce sont eux que les e2e vérifient.
 
 La CI (`.github/workflows/ci.yml`) lance pour l'api et pour le client le lint, Prettier, les types, les tests avec la couverture, puis le job E2E une fois les deux verts.
 
