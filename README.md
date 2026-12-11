@@ -15,9 +15,10 @@ client/              front Vue 3 + Vite, viewer three.js dans client/src/three
 client/public/models les 15 modèles 3D (glb compressés) et leurs vignettes
 client/tools/        script d'ajout d'un modèle (optimisation + crédit)
 shared/types/        types TypeScript générés depuis le contrat, utilisés par l'api et le client
-.github/workflows/   CI (lint du contrat, tests de l'api, build du client) et CD (images Docker)
+.github/workflows/   CI (contrat, lint, tests, couverture, e2e) et CD (images Docker)
 docker-compose.yml   api + client, et le mock Prism en option
 docs/                compte-rendu du TP
+AGENTS.md            consignes pour travailler sur le repo (agent de code ou nouveau développeur)
 ```
 
 Le front et le back ne se parlent qu'à travers le contrat. `npm run types` régénère `shared/types` depuis `openapi.yaml`, et l'api comme le client typent leurs réponses avec ces types : si le contrat change sans qu'un des deux côtés suive, il ne compile plus. La CI vérifie aussi que les types partagés sont à jour avec le contrat.
